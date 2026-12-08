@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Merry Christmas · 奶蛙星光圣诞树</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-inner: #0f322c;
@@ -327,7 +324,7 @@
     }
 
     .greeting-main {
-      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-family: 'Didot', 'Bodoni MT', 'Baskerville', 'Songti SC', Georgia, serif;
       font-weight: 300;
       font-size: clamp(24px, 4.4vw, 38px);
       letter-spacing: 0.18em;
@@ -532,19 +529,84 @@
     </button>
   </div>
 
-  <!-- Three.js r128 + OrbitControls + Postprocessing (UnrealBloomPass) via Stable CDNs -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-
+  <!-- 国内高速 CDN（BootCDN / Fastly jsDelivr）+ 自动容灾回退，微信与海内外均可秒开 -->
   <script>
     (function () {
       'use strict';
+
+      function loadScriptWithFallback(urls, idx) {
+        return new Promise(function (resolve) {
+          var i = idx || 0;
+          if (i >= urls.length) {
+            resolve(false);
+            return;
+          }
+          var s = document.createElement('script');
+          s.src = urls[i];
+          s.async = false;
+          var done = false;
+          var timer = setTimeout(function () {
+            if (done) return;
+            done = true;
+            s.onerror = null;
+            s.onload = null;
+            loadScriptWithFallback(urls, i + 1).then(resolve);
+          }, 5000);
+          s.onload = function () {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            resolve(true);
+          };
+          s.onerror = function () {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            loadScriptWithFallback(urls, i + 1).then(resolve);
+          };
+          document.head.appendChild(s);
+        });
+      }
+
+      var CORE_URLS = [
+        'https://cdn.bootcdn.net/ajax/libs/three.js/r128/three.min.js',
+        'https://fastly.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
+      ];
+
+      var EXTRA_PATHS = [
+        'controls/OrbitControls.js',
+        'shaders/CopyShader.js',
+        'shaders/LuminosityHighPassShader.js',
+        'postprocessing/EffectComposer.js',
+        'postprocessing/RenderPass.js',
+        'postprocessing/ShaderPass.js',
+        'postprocessing/UnrealBloomPass.js'
+      ];
+
+      function bootApp() {
+        loadScriptWithFallback(CORE_URLS).then(function () {
+          if (typeof window.THREE === 'undefined') return;
+          var chain = Promise.resolve();
+          EXTRA_PATHS.forEach(function (rel) {
+            chain = chain.then(function () {
+              return loadScriptWithFallback([
+                'https://fastly.jsdelivr.net/npm/three@0.128.0/examples/js/' + rel,
+                'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + rel
+              ]);
+            });
+          });
+          chain.then(initChristmasTree);
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootApp);
+      } else {
+        bootApp();
+      }
+
+      function initChristmasTree() {
 
       /* =========================================================================
          1. 顶部配置区（可自由修改图片、音乐、粒子数量、奶蛙数量、祝福语与配色）
@@ -2036,6 +2098,7 @@
       window.addEventListener('resize', onResize);
 
       animate();
+      }
     })();
   </script>
 </body>
